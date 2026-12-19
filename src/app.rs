@@ -159,7 +159,7 @@ impl App {
                     let mut fonts = egui::FontDefinitions::default();
                     fonts.font_data.insert(
                         "segoe-viet".to_owned(),
-                        std::sync::Arc::new(egui::FontData::from_owned(bytes)),
+                        egui::FontData::from_owned(bytes),
                     );
                     if let Some(families) =
                         fonts.families.get_mut(&egui::FontFamily::Proportional)
