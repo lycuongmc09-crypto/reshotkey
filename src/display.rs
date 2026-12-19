@@ -3,10 +3,11 @@
 use serde::{Deserialize, Serialize};
 
 use windows::core::{HSTRING, PCWSTR};
-use windows::Win32::Foundation::{HWND, LPARAM};
+use windows::Win32::Foundation::HWND;
 use windows::Win32::Graphics::Gdi::{
-    ChangeDisplaySettingsExW, EnumDisplaySettingsW, CHANGE_DISPLAY_SETTINGS_FLAGS,
-    DEVMODEW, DEVMODE_FIELDS, DISP_CHANGE,
+    ChangeDisplaySettingsExW, EnumDisplaySettingsW, CDS_TEST, CDS_TYPE, DEVMODEW,
+    DISP_CHANGE_SUCCESSFUL, DM_DISPLAYFREQUENCY, DM_PELSHEIGHT, DM_PELSWIDTH,
+    ENUM_DISPLAY_SETTINGS_MODE,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -67,7 +68,7 @@ pub fn list_modes(device: &str) -> Vec<Mode> {
     for i in 0u32..512 {
         let mut dm = devmode();
         // SAFETY: pc hợp lệ khi _wide còn sống; dm là vùng ghi hợp lệ cho số mode này.
-        let ok = unsafe { EnumDisplaySettingsW(pc, i, &mut dm) };
+        let ok = unsafe { EnumDisplaySettingsW(pc, ENUM_DISPLAY_SETTINGS_MODE(i), &mut dm) };
         if !ok.as_bool() {
             break;
         }
@@ -84,7 +85,7 @@ pub fn current_mode(device: &str) -> Option<Mode> {
     let (_wide, pc) = device_pcwstr(device);
     let mut dm = devmode();
     // SAFETY: pc hợp lệ khi _wide còn sống; dm là vùng ghi hợp lệ; u32::MAX = ENUM_CURRENT_SETTINGS.
-    let ok = unsafe { EnumDisplaySettingsW(pc, u32::MAX, &mut dm) };
+    let ok = unsafe { EnumDisplaySettingsW(pc, ENUM_DISPLAY_SETTINGS_MODE(u32::MAX), &mut dm) };
     if !ok.as_bool() {
         return None;
     }
@@ -97,9 +98,9 @@ pub fn current_mode(device: &str) -> Option<Mode> {
 
 pub fn apply_mode(device: &str, mode: &Mode) -> Result<(), String> {
     let mut dm = devmode();
-    dm.dmFields = DEVMODE_FIELDS::DM_PELSWIDTH | DEVMODE_FIELDS::DM_PELSHEIGHT;
+    dm.dmFields = DM_PELSWIDTH | DM_PELSHEIGHT;
     if mode.refresh > 0 {
-        dm.dmFields |= DEVMODE_FIELDS::DM_DISPLAYFREQUENCY;
+        dm.dmFields |= DM_DISPLAYFREQUENCY;
         dm.dmDisplayFrequency = mode.refresh;
     }
     dm.dmPelsWidth = mode.width;
@@ -109,13 +110,13 @@ pub fn apply_mode(device: &str, mode: &Mode) -> Result<(), String> {
     let test = unsafe {
         ChangeDisplaySettingsExW(
             pc,
-            &dm,
+            Some(&dm as *const DEVMODEW),
             HWND::default(),
-            CHANGE_DISPLAY_SETTINGS_FLAGS::CDS_TEST,
-            LPARAM::default(),
+            CDS_TEST,
+            None,
         )
     };
-    if test != DISP_CHANGE::DISP_CHANGE_SUCCESSFUL {
+    if test != DISP_CHANGE_SUCCESSFUL {
         return Err(format!(
             "Màn hình không hỗ trợ {}x{}@{} (mã {})",
             mode.width, mode.height, mode.refresh, test.0
@@ -125,13 +126,13 @@ pub fn apply_mode(device: &str, mode: &Mode) -> Result<(), String> {
     let applied = unsafe {
         ChangeDisplaySettingsExW(
             pc,
-            &dm,
+            Some(&dm as *const DEVMODEW),
             HWND::default(),
-            CHANGE_DISPLAY_SETTINGS_FLAGS::default(),
-            LPARAM::default(),
+            CDS_TYPE::default(),
+            None,
         )
     };
-    if applied != DISP_CHANGE::DISP_CHANGE_SUCCESSFUL {
+    if applied != DISP_CHANGE_SUCCESSFUL {
         return Err(format!(
             "Không áp dụng được {}x{}@{} (mã {})",
             mode.width, mode.height, mode.refresh, applied.0
