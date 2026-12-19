@@ -216,8 +216,8 @@ fn run_gui(cli: &Cli, path: PathBuf) -> ! {
 
     let options = eframe::NativeOptions {
         viewport: eframe::egui::ViewportBuilder::default()
-            .with_inner_size([460.0, 620.0])
-            .with_min_inner_size([400.0, 440.0])
+            .with_inner_size([560.0, 640.0])
+            .with_min_inner_size([480.0, 460.0])
             .with_title("ResHotkey - Đổi độ phân giải bằng phím tắt"),
         ..Default::default()
     };

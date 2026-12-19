@@ -147,6 +147,30 @@ pub struct App {
 
 impl App {
     pub fn new(cc: &eframe::CreationContext<'_>, shared: Arc<Mutex<AppShared>>) -> Self {
+        // Font hệ thống có hỗ trợ tiếng Việt (egui mặc định thiếu Latin Extended Additional).
+        for font_path in [
+            r"C:\Windows\Fonts\segoeui.ttf",
+            r"C:\Windows\Fonts\arial.ttf",
+            r"C:\Windows\Fonts\NotoSans-Regular.ttf",
+            r"C:\Windows\Fonts\tahoma.ttf",
+        ] {
+            if let Ok(bytes) = std::fs::read(font_path) {
+                if !bytes.is_empty() {
+                    let mut fonts = egui::FontDefinitions::default();
+                    fonts.font_data.insert(
+                        "segoe-viet".to_owned(),
+                        std::sync::Arc::new(egui::FontData::from_owned(bytes)),
+                    );
+                    if let Some(families) =
+                        fonts.families.get_mut(&egui::FontFamily::Proportional)
+                    {
+                        families.insert(0, "segoe-viet".to_owned());
+                    }
+                    cc.egui_ctx.set_fonts(fonts);
+                    break;
+                }
+            }
+        }
         {
             let mut visuals = egui::Visuals::light();
             visuals.panel_fill = egui::Color32::from_rgb(0xF6, 0xF6, 0xF4);
