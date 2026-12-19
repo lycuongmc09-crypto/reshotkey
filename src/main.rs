@@ -1,5 +1,7 @@
 //! ResHotkey: đổi độ phân giải bằng phím tắt toàn hệ thống. Entry point + CLI.
 
+#![windows_subsystem = "windows"]
+
 mod app;
 mod autostart;
 mod tray;
