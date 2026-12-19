@@ -223,7 +223,7 @@ fn run_gui(cli: &Cli, path: PathBuf) -> ! {
     let result = eframe::run_native(
         "ResHotkey",
         options,
-        Box::new(move |cc| Box::new(app::App::new(cc, shared_for_app))),
+        Box::new(move |cc| Ok(Box::new(app::App::new(cc, shared_for_app)))),
     );
     if let Err(e) = result {
         fail(format!("Không mở được cửa sổ: {}", e));

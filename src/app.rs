@@ -5,8 +5,8 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
 use eframe::egui;
-use global_hotkey::hotkey::{HotKey, HotkeyState};
-use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager};
+use global_hotkey::hotkey::HotKey;
+use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
 use reshotkey::config::{self, Config, Preset};
 use reshotkey::display::{self, Mode, MonitorInfo};
 use reshotkey::hotkey;
@@ -151,7 +151,7 @@ impl App {
             let mut visuals = egui::Visuals::light();
             visuals.panel_fill = egui::Color32::from_rgb(0xF6, 0xF6, 0xF4);
             visuals.selection.bg_fill = accent_color();
-            visuals.selection.stroke = egui::Stroke::new(1.0, egui::Color32::WHITE);
+            visuals.selection.stroke = egui::Stroke::new(1.0_f32, egui::Color32::WHITE);
             visuals.hyperlink_color = accent_color();
             cc.egui_ctx.set_visuals(visuals);
         }
@@ -280,7 +280,7 @@ impl App {
                 };
                 match parsed.to_global_hotkey() {
                     Ok(ghk) => match manager.register(ghk) {
-                        Ok(registered_hk) => new_registered.push((registered_hk, *idx)),
+                        Ok(()) => new_registered.push((ghk, *idx)),
                         Err(e) => {
                             errors.push(format!("Preset \"{}\": {} ({})", name, e, hk_str));
                         }
@@ -339,7 +339,7 @@ impl App {
                 Ok(ev) => ev,
                 Err(_) => break,
             };
-            if ev.state == HotkeyState::Pressed {
+            if ev.state == HotKeyState::Pressed {
                 let found = self
                     .registered
                     .iter()
